@@ -4,6 +4,7 @@ from types import SimpleNamespace
 from langchain_core.documents import Document
 
 import self_rag
+from evaluate import is_correct
 
 
 class FakeLLM:
@@ -74,3 +75,9 @@ def test_no_relevant_chunks_gives_up_after_the_limit():
 def test_never_supported_answer_is_not_returned():
     result = run(support=("no_support",))
     assert result["answer"] == self_rag.NO_ANSWER
+
+
+def test_number_must_match_exactly():
+    assert is_correct("It is 6 months.", "6")
+    assert not is_correct("It is 60 days.", "6")
+    assert is_correct("Above Rs. 1,000.", "1000")

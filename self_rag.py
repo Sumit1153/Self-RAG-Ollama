@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 
 CHAT_MODEL = os.getenv("OLLAMA_MODEL", "llama3.2")
 EMBED_MODEL = os.getenv("EMBED_MODEL", "nomic-embed-text")
+NUM_GPU = os.getenv("OLLAMA_NUM_GPU")  # "0" runs the chat model on the CPU
 MAX_REVISIONS = 2  # rewrites of an unsupported answer
 MAX_REWRITES = 2   # new searches with a better query
 NO_ANSWER = "I could not find the answer in the documents."
@@ -208,7 +209,7 @@ def build_app(pdf_paths=None):
     docs = [page for path in paths for page in PyPDFLoader(str(path)).load()]
     chunks = RecursiveCharacterTextSplitter(chunk_size=600, chunk_overlap=150).split_documents(docs)
     store = FAISS.from_documents(chunks, OllamaEmbeddings(model=EMBED_MODEL))
-    llm = ChatOllama(model=CHAT_MODEL, temperature=0)
+    llm = ChatOllama(model=CHAT_MODEL, temperature=0, num_gpu=int(NUM_GPU) if NUM_GPU else None)
     return build_graph(llm, store.as_retriever(search_kwargs={"k": 4}))
 
 

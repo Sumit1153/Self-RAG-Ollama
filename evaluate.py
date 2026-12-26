@@ -1,4 +1,5 @@
 """Run 20 questions with known answers and report the pass rate: python evaluate.py"""
+import re
 import time
 
 from self_rag import NO_ANSWER, answer_question, build_app
@@ -28,12 +29,20 @@ CASES = [
     ("Who founded Use Pen Ltd.?", NO_ANSWER),
 ]
 
+def is_correct(answer: str, expected: str) -> bool:
+    """Case-insensitive match. A number must not be part of a longer number."""
+    pattern = re.escape(expected.lower())
+    if expected.isdigit():
+        pattern = rf"(?<!\d){pattern}(?!\d)"
+    return re.search(pattern, answer.lower().replace(",", "")) is not None
+
+
 if __name__ == "__main__":
     app = build_app()
     passed, start = 0, time.time()
     for question, expected in CASES:
         answer = answer_question(app, question)["answer"]
-        ok = expected.lower() in answer.replace(",", "").lower()
+        ok = is_correct(answer, expected)
         passed += ok
         print(f"{'PASS' if ok else 'FAIL'}  {question}  ->  {answer}")
     print(f"\n{passed}/{len(CASES)} passed, {(time.time() - start) / len(CASES):.1f}s per question")

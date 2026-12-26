@@ -81,6 +81,18 @@ python evaluate.py
 
 Tests: `pip install -r requirements-dev.txt` then `pytest -q`.
 
+### Troubleshooting: CUDA error
+
+If Ollama stops with a `CUDA error`, run the chat model on the CPU. It is slower.
+
+```bash
+# PowerShell
+$env:OLLAMA_NUM_GPU = "0"
+
+# macOS / Linux
+export OLLAMA_NUM_GPU=0
+```
+
 ## API Requirements
 
 No external API key is required.
