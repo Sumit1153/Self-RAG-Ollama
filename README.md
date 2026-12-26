@@ -10,16 +10,20 @@ The project runs locally using Ollama without requiring external LLM API keys.
 
 ## Architecture
 
-1. **Document Ingestion:** Loads external PDF documents using PyPDFLoader.
-2. **Text Splitting:** Splits documents into chunks using RecursiveCharacterTextSplitter.
-3. **Embedding Generation:** Generates embeddings using Ollama's nomic-embed-text model.
-4. **Vector Storage:** Stores document embeddings using FAISS.
-5. **Retrieval Decision:** LangGraph decides whether retrieval is necessary.
-6. **Document Retrieval:** Retrieves relevant document chunks.
-7. **Relevance Checking:** Evaluates retrieved documents using structured output.
-8. **Answer Generation:** Generates answers using retrieved context.
-9. **Answer Verification:** Checks whether generated answers are fully supported by the context.
-10. **Answer Revision:** Revises unsupported answers and verifies them again.
+```mermaid
+flowchart TD
+    Q[Question] --> D{Retrieval needed?}
+    D -- no --> G0[Answer directly]
+    D -- yes --> R[Retrieve] --> REL{Relevant chunks?}
+    REL -- yes --> G[Generate] --> S{Fully supported?}
+    S -- no --> V[Revise] --> S
+    S -- yes --> U{Useful?}
+    U -- yes --> A[Answer]
+    U -- no --> W[Rewrite query] --> R
+    REL -- no --> W
+```
+
+Revisions and query rewrites are each limited to 2. If no supported, useful answer is found, the app says so.
 
 ## Technologies Used
 
@@ -36,16 +40,13 @@ The project runs locally using Ollama without requiring external LLM API keys.
 
 ## Project Structure
 
-```text
-Self-RAG-Ollama/
-│
-├── self_rag.ipynb
-├── pdf1.pdf
-├── pdf2.pdf
-├── pdf3.pdf
-├── .gitignore
-└── README.md
-```
+| File | Purpose |
+|---|---|
+| `self_rag.py` | The LangGraph pipeline and command line |
+| `app.py` | Streamlit web app |
+| `evaluate.py` | 20 questions with known answers |
+| `tests/` | Graph tests with a fake model |
+| `self_rag.ipynb` | First notebook version |
 
 ## Local Setup
 
@@ -65,24 +66,20 @@ ollama pull nomic-embed-text
 ### 3. Install Python Dependencies
 
 ```bash
-pip install langchain langchain-community langchain-core langchain-ollama langchain-text-splitters langgraph faiss-cpu pypdf pydantic python-dotenv jupyter
+pip install -r requirements.txt
 ```
 
-### 4. Run Ollama
+### 4. Run
+
+Start Ollama if it is not already running (`ollama serve`), then:
 
 ```bash
-ollama serve
+streamlit run app.py
+python self_rag.py "What is the notice period?"
+python evaluate.py
 ```
 
-### 5. Run the Project
-
-Open the notebook:
-
-```bash
-jupyter notebook self_rag.ipynb
-```
-
-Execute the notebook cells.
+Tests: `pip install -r requirements-dev.txt` then `pytest -q`.
 
 ## API Requirements
 
@@ -104,13 +101,13 @@ The project uses locally running Ollama models for:
 - Local LLM execution
 - No external API dependency
 
-## Future Improvements
+## Limitations and Future Improvements
 
-- Add Streamlit user interface
-- Add conversation memory
-- Improve retrieval with hybrid search
-- Add document upload functionality
-- Add evaluation metrics
+- The same small model writes and checks answers, so the checks can be wrong.
+- The index is rebuilt on every start.
+- Next: hybrid search, document upload and conversation memory.
+
+The PDFs contain fictional sample data.
 
 ## Author
 
